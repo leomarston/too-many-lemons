@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id)
 const floorTime = [90, 76, 59, 43, 17]
 const markers = [0, 38, 78, 113, 152, 197, 234, 271, 307, 325]
 const formatTime = (v) => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0')
-export function finale({ save, lock, done, exit, crew, renderer, stick }) {
+export function finale({ save, lock, won, done, exit, crew, renderer, stick }) {
   const course = factory(),
     film = finaleFilm(course),
     held = new Set()
@@ -115,6 +115,9 @@ export function finale({ save, lock, done, exit, crew, renderer, stick }) {
     enter(stage === 4 ? 'desk' : 'run')
     music(chase, true)
   }
+  function score() {
+    return { attempts, time: Math.round(elapsed) }
+  }
   function finish() {
     track?.stop()
     film.clean()
@@ -128,7 +131,7 @@ export function finale({ save, lock, done, exit, crew, renderer, stick }) {
     camera.updateProjectionMatrix()
     held.clear()
     ambience(false)
-    done({ attempts, time: Math.round(elapsed) })
+    done(score())
   }
   function skip() {
     if (mode === 'renew') {
@@ -204,6 +207,7 @@ export function finale({ save, lock, done, exit, crew, renderer, stick }) {
     fx('payout', 100)
     actionWait = 1.15
     course.display(question, choice)
+    won(score())
   }
   function syncRace(retryAll) {
     if (!mode || cleared || mode === 'credits') return

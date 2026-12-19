@@ -218,6 +218,9 @@ export function teamwork({state:s,opt,debug,demo,code,context,refresh,save,start
    if(claims.has(key)&&claims.get(key)!==pid)return false
    release(pid);claims.set(key,pid);dirty=true;return true
  }
+ function canSwitchPress(pid=id){
+   return !live || ![s.docked,s.source].some(k=>k && claims.has(k) && claims.get(k)!==pid)
+ }
  function near(p,key){
    const point=key==='board'?table:key==='counter'?stand:key==='shop'?bench:
      ['loader','roller'].includes(key)?s[key]:Object.hasOwn(docks,key)?station(key):null
@@ -259,8 +262,9 @@ export function teamwork({state:s,opt,debug,demo,code,context,refresh,save,start
    if(['stock','cup'].includes(op)&&(!near(p,'board')||claims.get('board')!==pid))return false
    if(op==='sale'&&(!near(p,'counter')||claims.get('counter')!==pid))return false
    if(op==='last'&&Math.hypot(at.x-.65,at.z+7.76)>3)return false
-   if(op==='process'||op==='tip'||op==='draw'||op==='recover'){
+   if(op==='process'||op==='tip'||op==='draw'||op==='recover'||op==='switchPress'){
      if(typeof k!=='string'||!near(p,k)||(k!=='vat'&&claims.get(k)!==pid))return false
+     if(op==='switchPress'&&!canSwitchPress(pid))return false
      if((op==='draw'&&k!==s.source)||(op==='recover'&&k!==s.docked))return false
      if(op==='process'&&Object.hasOwn(duration,k)){
        if(now()-p.lastOp<minStroke(k))return false
@@ -455,6 +459,7 @@ export function teamwork({state:s,opt,debug,demo,code,context,refresh,save,start
    get remaining(){return Math.max(0,(deadline-now())*.001)},
    get players(){return players},get actors(){return actors},
    saveBags(){return [...players.values()].filter(p=>p.id!==id&&holding(p.bag)).map(p=>p.bag)},
+   canSwitchPress,
    occupied(key){return live && claims.has(key)},
    activity(key){
      if(!live)return

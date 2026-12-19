@@ -14,8 +14,10 @@
   "type": "module",
   "scripts": {
     "build": "node make-release.mjs",
-    "test": "node qa/progression-test.mjs && node qa/routes-test.mjs && node qa/pacing-test.mjs",
+    "test": "node qa/analytics-test.mjs && node qa/progression-test.mjs && node qa/routes-test.mjs && node qa/pacing-test.mjs",
     "test:mobile": "node qa/mobile.mjs && node qa/mobile.mjs --machines && node qa/tabs.mjs --touch",
+    "test:presses": "node qa/presses.mjs",
+    "test:completion": "node qa/completion.mjs",
     "test:menus": "node qa/menus.mjs",
     "test:tabs": "node qa/tabs.mjs",
     "test:solo": "node qa/solo.mjs && node qa/backups.mjs",

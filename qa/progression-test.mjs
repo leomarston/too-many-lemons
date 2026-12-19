@@ -18,6 +18,7 @@ import {
   collector,
   carrier,
   processor,
+  pressTransfer,
   stock,
   draw,
   processLoad,
@@ -122,6 +123,53 @@ assert.equal(advancePipe(shortcut, 2), 1000000)
 assert.ok(checkout(shortcut, 'tank', 1000000))
 assert.equal(stock(shortcut), total - 1000000)
 assert.deepEqual(reload(shortcut), shortcut)
+
+// Switching reconnects the existing intake and dispenser without selling,
+// duplicating or discarding anything. The host calculates the transfer.
+{
+  const st = start('twist', 'pail', 'tray', 'jug', 'lever', 'mill')
+  Object.assign(st, { intake:5, docked:'lever', load:8, drink:2, source:'twist', stored:3 })
+  const left = stock(st)
+  assert.equal(pressTransfer(st, 'chop'), null)
+  assert.equal(trade(st, 'switchPress', 'jug'), false)
+  assert.deepEqual(pressTransfer(st, 'mill'), {docked:'mill', source:'mill'})
+  assert.deepEqual([st.docked, st.source], ['lever', 'twist'])
+  assert.ok(trade(st, 'switchPress', 'mill'))
+  assert.equal(trade(st, 'switchPress', 'mill'), false)
+  assert.ok(trade(st, 'tip', 'mill'))
+  const saved = reload(st)
+  assert.equal(processLoad(saved, 'mill'), 13)
+  assert.deepEqual([saved.drink, saved.source, saved.stored], [15, 'mill', 3])
+  assert.equal(stock(saved), left)
+  assert.equal(saved.sold, 0)
+}
+{
+  const st = start('twist','pail','tray','lever','chop')
+  Object.assign(st, {intake:9, docked:'twist', drink:6, source:'twist'})
+  const left = stock(st)
+  assert.ok(trade(st, 'switchPress', 'chop'))
+  assert.equal(processLoad(st, 'chop'), 8)
+  assert.equal(pressTransfer(st, 'lever'), null)
+  assert.equal(processLoad(st, 'lever'), 2)
+  assert.deepEqual([st.intake, st.slices, st.drink, st.docked, st.source], [1,6,8,'chop','lever'])
+  assert.equal(pressTransfer(st, 'twist'), null)
+  assert.equal(draw(st), 8)
+  assert.equal(processLoad(st, 'lever'), 6)
+  assert.equal(stock(st), left)
+}
+{
+  const st = start('twist','pail','lever','mill','tray','jug','barrel','pipe','engine')
+  Object.assign(st, {intake:5, docked:'mill', drink:2, source:'lever', hopper:40})
+  const left = stock(st)
+  assert.equal(pressTransfer(st, 'engine'), null)
+  assert.equal(processLoad(st, 'engine'), 40)
+  assert.equal(st.intake, 5)
+  assert.ok(trade(st, 'switchPress', 'engine'))
+  assert.equal(processLoad(st, 'engine'), 5)
+  assert.deepEqual([st.drink, st.source], [2, 'lever'])
+  assert.equal(advancePipe(st, 2), 45)
+  assert.equal(stock(st), left)
+}
 
 // A press motor spends shared fruit only, including when another load is docked.
 const auto = start('twist', 'tray', 'jug', 'barrel', 'pipe', 'lever', 'mill', 'engine', 'belt')

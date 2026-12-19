@@ -46,6 +46,7 @@ import {
   hopperLimit,
   available,
   processLoad,
+  pressTransfer,
   setupDelivery,
   canTip,
   unload,
@@ -463,18 +464,14 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     if (working) return working
     if ((carrying() || (s.tank && !has(s, 'tanker'))) && dist(stand) < 2.45) return 'deliver'
     if (carrying() || (s.cups && !s.hands)) return 'transport'
-    if (
-      s.drink &&
-      dist(location(s.source)) < 2.29 &&
-      sourceReady() &&
-      !canTip(s, s.source) &&
+    const nearTap = s.drink && dist(location(s.source)) < 2.29 && sourceReady() &&
+      (!outputRoom(s) || !canTip(s, s.source)) &&
       !(s.docked === 'chop' && outputRoom(s) && !s.slices)
-    )
-      return 'fill'
+    if (nearTap && !outputRoom(s)) return 'fill'
     if (s.sold === total - 1) return supply()===1 && dist(finalSpot) < 2.55 ? 'last' : ''
     if ((s.hands || s.stored) && dist(table) < 2.43) {
       const facing = -(table.x - pos.x) * Math.sin(yaw) - (table.z - pos.z) * Math.cos(yaw)
-      if (facing > dist(table) * 0.81) return ''
+      if (facing > dist(table) * 0.81) return nearTap ? 'fill' : ''
     }
     let best = 0.318,
       key = ''
@@ -495,10 +492,12 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
       }
     }
     if (key === 'chop' || key === 'lever') {
-      if (s.slices && available(s, 'lever')) return 'lever'
+      if (s.slices && outputRoom(s)) return 'lever'
       if (s.docked === 'chop' && outputRoom(s) && available(s,'chop')) return 'chop'
     }
-    if (key && key === s.source && sourceReady() && !canTip(s, key)) return 'fill'
+    // An adjacent tap must not intercept E aimed at a usable replacement press.
+    if (nearTap && !(key && (pressTransfer(s, key) || available(s, key)))) return 'fill'
+    if (key && key === s.source && sourceReady() && !canTip(s, key) && !pressTransfer(s, key)) return 'fill'
     return key
   }
   function cue(action) {
@@ -566,12 +565,16 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
           : collector(s)==='cart' ? 'Hold to shovel' : 'Hold to collect',
         s.load >= capacity(s) ? 'F  ·  Face the next station' : 'Release to leave with a partial load',
       ]
+    if (!working && pressTransfer(s, action)) {
+      if (crew && !crew.canSwitchPress()) return ['In use by a teammate', 'Wait for the current batch', false]
+      return ['Switch to ' + name(action), 'Keep this batch · Hold E to keep working']
+    }
     if (canTip(s, action))
       return [
-        'Tip ' + name(collector(s)).toLowerCase(),
+        action === 'vat' ? 'Tip into the vat' : 'Load ' + name(action).toLowerCase(),
         action === 'chop' && outputRoom(s)
-          ? 'Hold E to chop and press rows of ' + batch(s,'chop')
-          : outputRoom(s) && action !== 'vat' ? 'Keep holding to work the machine' : 'Empty into the intake',
+          ? 'Chop and press rows of ' + batch(s,'chop') + ' · Hold E to repeat'
+          : outputRoom(s) && action !== 'vat' ? 'One stroke · Hold E to repeat' : 'Empty into the intake',
       ]
     if (action === 'vat' && vatReady && outputRoom(s))
       return [
@@ -592,13 +595,13 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
       }
       if (!vehicles.includes(action) && action !== 'digger') {
         const parallel=hopperOnly(s,action)&&s.hopper>0
-        if (!parallel && s.drink && s.source !== action && action !== 'chop')
-          return ['Juice at ' + name(s.source), 'F  ·  Face the dispenser']
+        if (!parallel && !has(s,'pipe') && s.drink && s.source !== action && action !== 'chop')
+          return ['Juice at ' + name(s.source), 'F  ·  Face the dispenser', false]
         if (!parallel && s.docked && s.docked !== action && !(s.slices && action === 'lever'))
-          return ['Lemons at ' + name(s.docked), 'F  ·  Face intake']
+          return ['Lemons at ' + name(s.docked), 'F  ·  Face intake', false]
         if (!outputRoom(s)) {
-          if (!has(s,'pipe')) return ['Dispenser full', 'R  ·  '+fillVerb()]
-          return ['Tank full', has(s, 'tanker') ? 'Loading tanker' : 'Open the tap at the stand']
+          if (!has(s,'pipe')) return ['Dispenser full', 'R  ·  '+fillVerb(), false]
+          return ['Tank full', has(s, 'tanker') ? 'Loading tanker' : 'Open the tap at the stand', false]
         }
         if (action === 'chop' && available(s,action))
           return ['Chop and press', 'Hold E  ·  ' + fmt(available(s,action)) + ' in this row']
@@ -609,7 +612,8 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
             byId[action].name,
             action === 'chop' && s.slices
               ? 'Use the lever press on the left'
-              : 'Bring lemons to this machine',
+              : s.stored ? 'Crate lemons go to the cutting board' : 'Bring lemons from the hill',
+            false,
           ]
       }
       if (action === 'digger' && s.hopper === hopperLimit(s))
@@ -713,7 +717,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     refresh('park', spot)
     return true
   }
-  function advanceJob(dt, down) {
+  function advanceJob(dt) {
     const j = job
     const old = j.p
     const rate = j.type === 'fill' ? bonus(s,6) * fillBoost(s)
@@ -737,8 +741,11 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     if (j.p < 1) return
     job = null
     if (j.type === 'tip') {
-      if (unload(s, j.source))refresh('tip', j.source)
-      if (j.source === 'vat' || (down && available(s, j.source))) activate(j.source)
+      if (unload(s, j.source)) {
+        refresh('tip', j.source)
+        // A tap commits one stroke, including the time spent emptying the carrier.
+        if (j.source === 'vat' || available(s, j.source)) activate(j.source)
+      }
     } else if (j.type === 'fill') {
       draw(s)
       if (s.cups) liftCups(rig.pickup())
@@ -829,6 +836,16 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
       collect(reach)
       loadTime = (collector(s) === 'pail' ? 0.175 : 0.313) / bonus(s,5)
       return true
+    }
+    const transfer = pressTransfer(s, id)
+    if (transfer) {
+      if (crew && !crew.canSwitchPress()) {
+        say('In use by a teammate')
+        return true
+      }
+      Object.assign(s, transfer)
+      vatReady = s.docked === 'vat'
+      refresh('switchPress', id)
     }
     if (canTip(s, id)) {
       job = {
@@ -1055,7 +1072,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     shake = damp(shake, 0, 12, dt)
     vatPulse = Math.max(0, vatPulse - dt * 1.57)
     automate(dt)
-    if (job && !reaching) advanceJob(dt, down)
+    if (job && !reaching) advanceJob(dt)
 
     if (car) driving(dt, keys, stick)
     else travel += moving * dt * 6
@@ -1093,10 +1110,10 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
       }
       previous = grounded
     }
-    // Leave a short handoff while the halves travel. Letting go during
-    // the slide leaves the cut row ready for a separate press.
+    // The cut and the matching press are one action. Releasing prevents
+    // another row. Stepping away still leaves the cut fruit for later.
     if (sliding) {
-      if (!down || !available(s,'lever')) stop()
+      if (!available(s,'lever')) stop()
       else sliding = Math.max(0, sliding - dt)
     } else if (working && !reaching && awaitingFeed(working) && !available(s,working)) {
       if (!down) stop()
@@ -1125,15 +1142,14 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
             if (n) pluck(V(4.6, 0.5, -9.742), true)
             say('Excavated ' + fmt(n))
           } else {
-            const n = processLoad(s, id)
-            if (id === 'chop' && !down) say('Cut ' + fmt(n) + ' · use the lever press')
+            processLoad(s, id)
             if (id === 'giant') shake = 0.123
           }
           refresh('process',id)
           fx('detent')
           const next = id === 'chop' && s.slices ? 'lever'
             : id === 'lever' && !s.slices && s.docked === 'chop' ? 'chop' : ''
-          if (down && next && outputRoom(s) && available(s,next) && (!crew || crew.reserve(next))) {
+          if ((down || id === 'chop') && next && outputRoom(s) && available(s,next) && (!crew || crew.reserve(next))) {
             working = next
             progress = 0
             if (next === 'lever') sliding = slideTime

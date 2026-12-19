@@ -196,7 +196,8 @@ export function touchControls({ press, release, drag }) {
     const choosing = question === 1 || question === 2
     const full = action === 'scoop' && s.load >= capacity(s)
     const stomp = action === 'vat' && !canTip(s,action)
-    const aimOnly = !action || action === 'transport' || full || stomp
+    const aimOnly = !action || action === 'transport' || full || stomp ||
+      (free && plant.cue(action)?.[2] === false)
     const useful = job || s.buried || car || !aimOnly
     const label = car ? plant.operator === 'loader' ? 'Tip' : 'Spread'
       : s.buried ? 'Dig' : job ? 'Hold' : aimOnly ? 'Use'

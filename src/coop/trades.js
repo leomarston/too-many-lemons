@@ -1,4 +1,4 @@
-import {setMotor,industrialLoad,total,addons,scoopLimit,processor,prepare,setupDelivery,byId,catalogue,capacity,scoopSize,collector,has,checkout,buy,tune,draw,unload,retrieveLoad,processLoad,hopperLimit,dispatch,outputRoom} from '../progression.js'
+import {setMotor,industrialLoad,total,addons,scoopLimit,processor,prepare,setupDelivery,byId,catalogue,capacity,scoopSize,collector,has,checkout,buy,tune,draw,unload,retrieveLoad,processLoad,pressTransfer,hopperLimit,dispatch,outputRoom} from '../progression.js'
 
 export const personalKeys=['hands','cups','load','cargo','parked','container','lastHand','buried']
 export const inventory=s=>Object.fromEntries(personalKeys.map(k=>[k,s[k]??(k==='lastHand'?false:0)]).map(([k,v])=>[k,k==='parked'&&!v?null:v]))
@@ -62,6 +62,12 @@ export function trade(s,op,k,n,remaining){
  case 'sale':
   if(k==='tank'&&has(s,'tanker'))return false
   return checkout(s,k,n)
+ case 'switchPress':{
+  const route=valid(k)&&pressTransfer(s,k)
+  if(!route)return false
+  Object.assign(s,route)
+  return true
+ }
  case 'tip':return valid(k)&&!!unload(s,k)
  case 'draw':return !!draw(s)
  case 'recover':return !!retrieveLoad(s)

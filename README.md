@@ -6,7 +6,7 @@ A billion lemons have buried your street. Start with a cutting board and a lemon
 
 ## Build your remix
 
-This is the source for version 1.0.5, with desktop and mobile controls. Use Node.js 22 or newer and npm.
+This is the source for version 1.0.6. Use Node.js 22 or newer and npm.
 
 ```sh
 npm ci
@@ -17,6 +17,22 @@ npm test
 Open `build/index.html` in Chrome. The build embeds the art, audio, fonts and game code in one file. Run `npm run build` again after editing.
 
 To publish a remix, start from the game's Remix action on Patch. Check that `project` in `patch.json` is your remix's handle and choose a version and channel for your project. The preview command in `package.json` also refers to the original game. Replace that handle with yours before using the online multiplayer preview.
+
+## Using a press
+
+Aim at the press you want and press **E** or tap the action button once. That unloads your carrier and runs one stroke. The chopping lever also presses the row it cuts. Hold to keep working.
+
+If the previous press still has lemons or a partial pitcher, aim at the new press and use it to move the batch over. Empty a full dispenser first. In co-op, wait for your teammate to finish the current stroke before switching. The stomping vat still uses Jump.
+
+After building, run `npm run test:presses` with Chrome installed to check workshop purchases, saved batches, touch controls and co-op.
+
+## Completion times on Patch
+
+The last sale reports `stand_completed`. Winning the factory finale reports `game_completed` before the credits. Both include `stand_seconds`, `mode` (solo or coop) and `party_size`. A win also reports `factory_seconds`, `factory_retries` and `total_seconds`. The total matches the scorecard, including saved play across sessions. Offline time and cutscenes are excluded.
+
+Only the host reports a shared run. Replaying a completed finale does not report a new win. The game sends no player names or identifiers. These events are best effort and the game works without Patch.
+
+To verify the timing after building, run `npm run preview -- --trace-events` and then `npm run test:completion` in another terminal. Compare the printed scorecard total with `total_seconds` in the trace. The sandbox test uses a saved checkpoint and does not enter live player analytics.
 
 ## Playing on a phone
 

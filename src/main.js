@@ -3,6 +3,7 @@ import { awards, relevant, awardText } from './stand.js'
 import { lawnDetail } from './meadow.js'
 import { restoreGraphics, graphicsRatio, configureShadows } from './graphics.js'
 import { transfers } from './save-file.js'
+import { reportProgress } from './analytics.js'
 import {teamwork} from './coop/live.js'
 import {reclaim} from './coop/trades.js'
 import { streetRenderer } from './daylight.js'
@@ -207,6 +208,8 @@ function refresh(event, kind, amount, spot) {
   crew.commit(event,kind,amount,spot)
   if (event === 'sale' && kind) guests.collect(state.sold - game.lastSold, true)
   if (event === 'sale'&&!crew.guest) plant?.settleSales()
+  if (!demo && state.sold === total && game?.lastSold < total && (event === 'sale' || event === 'network'))
+    reportProgress(state, crew, window.patch)
   // Offer directions once, without turning the camera or interrupting a sale.
   if (
     !state.tier &&
@@ -317,6 +320,9 @@ function beginFinale(replay = false) {
       if (state.celebrated) return
       state.dispatch = checkpoint
       save()
+    },
+    won(result) {
+      if (!demo && !replay && reportProgress(state, crew, window.patch, result)) save()
     },
     done(result) {
       restoreStreet()
@@ -1147,7 +1153,7 @@ function ui() {
     $('hint').textContent = title
     $('prompt').hidden = !message
     $('action').innerHTML =
-      ((!action && cue && !work) ||
+      ((cue && !work && (!action || cue[2] === false)) ||
       plant.transfer ||
       action === 'transport' ||
       plant.driving ||

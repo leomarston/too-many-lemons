@@ -41,7 +41,7 @@ export const catalogue = [
     'Chopping lever',
     58,
     'Press',
-    'Hold E here to chop and press a whole row at once. Keep holding to work through the load.',
+    'Chop and press a row in one go. Hold E to work through the load.',
     '8 per stroke',
   ],
   [
@@ -471,6 +471,19 @@ export const duration = {
   giant: 3.3,
   digger: 3.26,
 }
+// The street has one movable intake and one dispenser. Reconnect them only
+// on an explicit use of an owned press. Looking, buying and the motor must
+// never move a batch. The chopping lever feeds the lever press's outlet.
+export function pressTransfer(s, id) {
+  if (!Object.hasOwn(duration, id) || id === 'digger' || !has(s, id)) return null
+  if (s.finished || s.lastHand || !outputRoom(s) || !(s.intake || s.hands || s.load || s.slices)) return null
+  if (hopperOnly(s, id) && s.hopper && !s.load && !s.hands) return null
+  const finishRow = id === 'lever' && s.slices && s.docked === 'chop'
+  const docked = s.intake && !finishRow ? id : s.docked
+  const outlet = id === 'chop' ? 'lever' : id
+  const source = s.drink && !has(s, 'pipe') ? outlet : s.source
+  return docked !== s.docked || source !== s.source ? { docked, source } : null
+}
 // The catalogue order is stable for old saves and co-op requests. Only
 // these links gate purchases. A machine may have more than one input.
 export const requires = {
@@ -669,7 +682,7 @@ export function hopperOnly(s, id) {
     s.pipeline &&
     has(s, 'pipe') &&
     ['engine', 'giant', 'roller'].includes(id) &&
-    ((s.docked && id !== s.docked) || (s.drink && s.source !== id))
+    s.docked && id !== s.docked
   )
 }
 export function available(s, id) {
@@ -677,7 +690,9 @@ export function available(s, id) {
   if (hopperOnly(s, id)) return Math.min(s.hopper, batch(s, id), outputRoom(s))
   if (s.pipeline && id !== 'roller') {
     if (s.docked && s.docked !== id && !(id === 'lever' && s.slices)) return 0
-    if (s.drink && s.source !== id && id !== 'chop') return 0
+    // Juice left over from before the pipe was purchased stays at its tap.
+    // New batches go through the pipe without touching that juice.
+    if (!has(s, 'pipe') && s.drink && s.source !== id && id !== 'chop') return 0
     if (id === 'lever' && s.slices) return Math.min(s.slices, batch(s,id), outputRoom(s))
   }
   // Thrown fruit stays in the board crate. A remote press cannot consume it.
