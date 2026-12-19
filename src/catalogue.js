@@ -21,6 +21,7 @@ import {
   manualRate,
   industrialLoad, size,
 } from './progression.js'
+import { touchDevice, touchWords } from './touch.js'
 import { sheet, cells } from './workshopSheet.js'
 import { icon } from './workshopIcons.js'
 import { sample } from './workshopParts.js'
@@ -273,7 +274,7 @@ export function showroom(s, commit, leave, install, crew, options) {
         ' cups. The <button data-need="tanker">Road tanker</button> automates sales.' : ''
     details.innerHTML = `<div class="summary"><div><h2>${item.name}</h2><strong>${item.line} · ${spec(item)}</strong></div>
       <button id="order" class="keycap" ${full || need.length || s.wallet < cost ? 'disabled' : ''}>${label}</button></div>
-      <p>${need.length ? 'Requires ' + needs : warning || item.description}</p>`
+      <p>${need.length ? 'Requires ' + needs : warning || touchWords(item.description)}</p>`
     $('order').onclick = () => {
       if (
         !open ||
@@ -393,18 +394,23 @@ export function showroom(s, commit, leave, install, crew, options) {
   }
   $('depart').onclick = exit
   $('shopKeys').onclick = exit
+  let dragX = 0
   el.onpointerdown = (e) => {
     if (e.target === el) {
+      dragX = e.clientX
       drag = true
       el.setPointerCapture(e.pointerId)
     }
   }
   el.onpointermove = (e) => {
-    if (drag) angle += e.movementX * 0.012
+    if (drag) {
+      angle += (e.clientX - dragX) * 0.012
+      dragX = e.clientX
+    }
   }
   el.onlostpointercapture = () => (drag = false)
   function update(dt) {
-    const portrait = innerWidth <= 740
+    const portrait = touchDevice ? innerHeight >= innerWidth : innerWidth <= 740
     if (!drag && options.motion) angle += dt * 0.28
     if (shelf.scale.x < 1) shelf.scale.setScalar(Math.min(1, shelf.scale.x + dt * 1.35))
     shelf.rotation.y = (['loader', 'roller', 'tanker', 'digger'].includes(selected.id) ? 1.04 : selected.id === 'barrow' ? -2.67 : -2.11) + angle

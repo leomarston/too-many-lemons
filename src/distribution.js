@@ -356,6 +356,16 @@ export function factory() {
   }
   const board = canvas(1536, 560, () => {})
   plane(desk, 0, 2.99, -0.82, 6.45, 2.33, new T.MeshBasicMaterial({ map: board }))
+  // Project the same red button and answer panels that are drawn on the desk.
+  // Return device-independent coordinates, including the approach animation.
+  function deskTargets() {
+    camera.updateMatrixWorld()
+    const project = (x, y, z) => new T.Vector3(x, y, z).project(camera)
+    const stop = project(button.position.x, button.position.y + .17, button.position.z)
+    const answer = side => project(side * 6.45 * 352.5 / 1536,
+      desk.position.y + 2.99 - 2.33 * 144 / 560, desk.position.z - .82)
+    return { stop, left:answer(-1), right:answer(1) }
+  }
   let previous
   function display(step, choice) {
     if (previous === step * 2 + choice) return
@@ -465,5 +475,5 @@ export function factory() {
       }
     flowing.instanceMatrix.needsUpdate = true
   }
-  return { scene, camera, move, button, display, crushers, barriers, entryBelt }
+  return { scene, camera, move, button, display, deskTargets, crushers, barriers, entryBelt }
 }

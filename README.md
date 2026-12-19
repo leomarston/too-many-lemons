@@ -6,7 +6,7 @@ A billion lemons have buried your street. Start with a cutting board and a lemon
 
 ## Build your remix
 
-This is the source for version 1.0.3. Use Node.js 22 or newer and npm.
+This is the source for version 1.0.5, with desktop and mobile controls. Use Node.js 22 or newer and npm.
 
 ```sh
 npm ci
@@ -17,6 +17,18 @@ npm test
 Open `build/index.html` in Chrome. The build embeds the art, audio, fonts and game code in one file. Run `npm run build` again after editing.
 
 To publish a remix, start from the game's Remix action on Patch. Check that `project` in `patch.json` is your remix's handle and choose a version and channel for your project. The preview command in `package.json` also refers to the original game. Replace that handle with yours before using the online multiplayer preview.
+
+## Playing on a phone
+
+Open the game in a browser with touch controls. Both orientations work. Landscape gives you more room to see the street. The first launch on a touchscreen selects Low graphics. You can change this in Settings → Graphics.
+
+- Move with the left stick. Push it all the way to sprint. Drag anywhere else on the street to look around.
+- Aim the dot at a lemon and tap Pick. Tap the compass to face your next stop or the garage icon to find the workshop.
+- Hold the yellow action button to work. Slide your finger while holding to speed up a press. Hold Throw to aim and release to toss a lemon.
+- Steer vehicles with the stick and tap Park to get out. In the factory, push forward to run and tap Jump to clear gaps. Tap the red button and the choices on the sign at the final desk.
+- In co-op, tap Wave or stand next to another player and use Pass while carrying a lemon or cup.
+
+After building, run `npm run test:mobile` with Chrome installed to check phone layouts, touch input, equipment, the finale and co-op in two local tabs. The tests use separate browser profiles and saved checkpoints. To try the game on a phone, serve the contents of `build/` on a trusted network and open that address in the phone’s browser.
 
 ## Where to start
 

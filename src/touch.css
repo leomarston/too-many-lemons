@@ -1,0 +1,308 @@
+/* Loaded only on devices using a touch screen as the primary pointer. */
+.touch-game {
+  --edge-l: max(12px, env(safe-area-inset-left));
+  --edge-r: max(12px, env(safe-area-inset-right));
+  --edge-t: max(9px, env(safe-area-inset-top));
+  --edge-b: max(14px, env(safe-area-inset-bottom));
+  --stick: clamp(104px, 31vmin, 152px);
+  --use: clamp(74px, 20vmin, 99px);
+  --tap: clamp(44px, 10vmin, 53px);
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+html.touch-game, .touch-game body {
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.touch-game button { touch-action: manipulation; }
+.touch-game input { -webkit-user-select: auto; user-select: auto; }
+#touchPad {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  color: #fffbed;
+}
+#pad-look, #pad-stick, #touchPad button {
+  touch-action: none;
+  pointer-events: auto;
+}
+#pad-look { position: absolute; inset: 0; }
+#pad-stick {
+  position: absolute;
+  bottom: var(--edge-b);
+  left: var(--edge-l);
+  padding: 10px;
+}
+#pad-ring, #touchPad button {
+  border: 2px solid #fff9e8bc;
+  background: #231919ae;
+  border-radius: 100px;
+  box-shadow: 0 3px 0 #2413118c, inset 0 1px 1px #fff3;
+}
+#pad-ring {
+  width: var(--stick);
+  height: var(--stick);
+  display: grid;
+  place-items: center;
+  background: #23161168;
+}
+#pad-ring > * { grid-area: 1 / 1; pointer-events: none; }
+#pad-ring i {
+  width: 9%;
+  height: 9%;
+  transform: rotate(var(--turn,0deg)) translateY(calc(-0.39 * var(--stick))) rotate(45deg);
+  border: solid #fff9e8c2;
+  border-width: 3px 0 0 3px;
+  border-radius: 2px;
+}
+#pad-ring i:nth-child(2) { --turn: 90deg; }
+#pad-ring i:nth-child(3) { --turn: 180deg; }
+#pad-ring i:nth-child(4) { --turn: 270deg; }
+#pad-ring b {
+  width: 48%;
+  height: 48%;
+  background: #fff4d7e3;
+  box-shadow: inset 0 -4px #a367274a, 0 2px 5px #29130970;
+  border: 2px solid #fff9ec;
+  border-radius: 50%;
+}
+#pad-stick.pressed b { background: #ffcf37; }
+#touchPad button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 0.86em;
+  font: 800 clamp(14px, 3.5vmin, 18px)/1 var(--ui);
+  transform: none;
+  filter: none;
+}
+#touchPad button.pressed { background: #673f28de; box-shadow: inset 0 3px #24131150; }
+#touchPad button > * { pointer-events: none; }
+#touchPad svg {
+  width: 1.63em;
+  height: 1.63em;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.2;
+}
+#pad-top, #pad-extra, #pad-team {
+  position: absolute;
+  display: flex;
+  gap: 7px;
+  right: var(--edge-r);
+}
+#pad-top { top: var(--edge-t); }
+#pad-team { top: calc(var(--edge-t) + 89px); left: var(--edge-l); right: auto; }
+#pad-top button { width: var(--tap); padding: 0; }
+#pad-top span { display: none; }
+#pad-extra { bottom: calc(var(--edge-b) + var(--use) + 27px); }
+#touchPad #pad-jump, #touchPad #pad-use {
+  position: absolute;
+  bottom: calc(var(--edge-b) + 10px);
+  right: calc(var(--edge-r) + 7px);
+  width: var(--use);
+  height: var(--use);
+  padding: 0;
+  flex-direction: column;
+  gap: 0.24em;
+  font-size: clamp(15px, 4vmin, 21px);
+}
+#touchPad #pad-jump {
+  right: calc(var(--edge-r) + var(--use) + 19px);
+  width: calc(0.79 * var(--use));
+  height: calc(0.79 * var(--use));
+  font-size: clamp(12px, 3.3vmin, 17px);
+}
+#touchPad[data-scene=run] #pad-jump {
+  right: calc(var(--edge-r) + 16px);
+  width: var(--use);
+  height: var(--use);
+  font-size: clamp(15px, 4vmin, 21px);
+}
+#touchPad #pad-use.ready, #touchPad #pad-jump.stomp, #touchPad[data-scene=run] #pad-jump {
+  background: linear-gradient(#ffea6d, #ffc62a);
+  color: #462211;
+  border-color: #57270f;
+  box-shadow: 0 4px 0 #522610, inset 0 3px #fff6ac, inset 0 -4px #ed961b;
+}
+#touchPad button:is(#pad-use, #pad-jump).pressed {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 3px #501c094d;
+}
+#touchPad #pad-skip { position: absolute; left: var(--edge-l); top: var(--edge-t); }
+#touchPad #pad-desk button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#pad-desk span { display: none; }
+#finalClock { top: var(--edge-t); right: calc(var(--edge-r) + var(--tap) + 10px); }
+#skipFilm { bottom: var(--edge-b); right: var(--edge-r); min-height: 44px; padding: 0 15px; border-radius: 25px; background: #291c18c7; }
+#skipFilm span, #pauseKey, #controls, #hud kbd, #shopKeys, #wardrobe kbd, #slots kbd { display: none; }
+#score { max-width: 44vw; top: var(--edge-t); left: var(--edge-l); font-size: clamp(12px, 3vmin, 16px); }
+#hud #cargo { top: calc(var(--edge-t) + var(--tap) + 8px); right: var(--edge-r); max-width: 46%; font-size: 12px; }
+#hud #milestone { top: calc(var(--edge-t) + 86px); font-size: 13px; width: max-content; max-width: 85vw; text-align: center; }
+#hud #prompt {
+  white-space: normal;
+  width: min(46vw, calc(100vw - var(--edge-l) - var(--edge-r) - var(--use) * 4.6));
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--edge-b) !important;
+  font-size: clamp(13px, 3vmin, 17px);
+}
+#hud #action { padding: .4em .85em; font-size: 1.08em; }
+#hud #guide { width: max-content; font-size: clamp(12px, 2.9vmin, 16px); max-width: 43vw; white-space: normal; text-align: center; }
+#hud #hint { top: var(--edge-t); font-size: 14px; max-width: 33%; text-align: center; white-space: normal; }
+#menu .tools { top: var(--edge-t); right: var(--edge-r); }
+#menu .tools button { min-width: 40px; min-height: 40px; font-size: clamp(16px, 4vmin, 23px); }
+#menu .reels, #pause #reset { bottom: var(--edge-b); }
+#menu .reels button, #pause #reset { min-height: 35px; font-size: clamp(13px, 3.4vmin, 18px); }
+#pause #reset { right: var(--edge-r); }
+#menu #titleStack { max-width: 84vw; }
+#menu #logo { margin-bottom: 3em; }
+#book {
+  font-size: clamp(8.5px, 2.49vw, 12px);
+  max-height: calc(100% - var(--edge-t) - var(--edge-b) - 8px);
+  overscroll-behavior: contain;
+}
+#book .detailLevel { grid-template-columns: 2.35em 3.9em 2.35em; }
+#book .settingsPage input { max-width: 34vw; }
+#book .settingsPage button, #book #closePage { min-height: 36px; }
+#bindings dd { color: var(--green); }
+#shop .catalog nav { overflow-x: auto; flex-shrink: 0; }
+#shop .catalog nav button, #shop #depart, #shop #records { min-height: 36px; flex-shrink: 0; }
+#shop #pages { touch-action: pan-y; overscroll-behavior: contain; }
+#shop #order { min-height: 40px; }
+#shop #depart { min-width: 36px; }
+#walk-away, #slot-wallet { top: var(--edge-t); }
+#walk-away { right: var(--edge-r); min-height: 42px; }
+#slot-wallet { left: var(--edge-l); }
+#slot-info { bottom: var(--edge-b); }
+#crewBadge { top: var(--edge-t); }
+#crewLobby { padding: 22px; }
+#crewLobby #crewBack { width: 40px; height: 40px; }
+#shop .browseRail { display: none; }
+#shop .drawer { padding-right: 0; }
+#ending { padding-block: var(--edge-t) var(--edge-b); }
+@media (orientation: landscape) {
+  #pause, #filmPause, #finalPause { --unit: min(1.48vw, 2.18vh); }
+  #menu { --unit: min(1.23vw, 1.85vh); }
+  #menu #logo { width: min(95%, 62vh); }
+  #menu .choices button { min-height: clamp(31px, 9.7vh, 52px); }
+  #menu .reels { left: auto; right: var(--edge-r); transform: none; }
+  #crewLobby { padding-block: 14px; }
+  #crewLobby p { margin-bottom: 12px; }
+  #crewLobby button { padding: 8px; font-size: 19px; }
+  #shop .catalog {
+    right: max(14px, var(--edge-r));
+    width: 61vw;
+    height: calc(100% - var(--edge-t) - var(--edge-b) - 13px);
+    top: calc(var(--edge-t) + 4px);
+    bottom: auto;
+    transform: none;
+    font-size: clamp(11px, 1.5vw, 18px);
+    gap: .38em;
+    padding: .6em .75em .55em 1em;
+  }
+  #shop .shopTitle { top: 5%; left: 18.75vw; transform: translateX(-50%); }
+  #shop .shopTitle h1 { font-size: min(4.65vw, 8vh); }
+  #shop #pages[data-count] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: max(89px, 50%);
+  }
+  #shop #details { min-height: 5.7em; }
+  #book { font-size: clamp(9px, 2.45vh, 12px); }
+}
+@media (orientation: portrait) {
+  #menu { --unit: min(2.39vw, 1.58vh); }
+  #menu #titleStack { top: 48%; left: 50%; }
+  #menu .reels { left: 50%; width: 96%; justify-content: center; }
+  #pause, #filmPause, #finalPause { --unit: min(2.62vw, 1.7vh); }
+  #crewBadge { top: calc(var(--edge-t) + 65px); white-space: nowrap; }
+  #pad-team { top: calc(var(--edge-t) + 115px); }
+  #hud #milestone { top: 23%; }
+  #hud #hint { max-width: 92%; top: calc(var(--edge-t) + 104px); width: 90%; }
+  #hud #prompt {
+    width: 86vw;
+    bottom: calc(var(--edge-b) + var(--use) + var(--tap) + 44px) !important;
+  }
+  #shop .catalog {
+    right: 3.7%;
+    width: 92%;
+    height: 65%;
+    top: auto;
+    bottom: calc(var(--edge-b) + 4px);
+    transform: none;
+    font-size: clamp(12px, 3.25vw, 18px);
+  }
+  #shop #pages[data-count] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: max(90px, calc(100% / 3));
+  }
+  #shop .shopTitle { left: var(--edge-l); top: var(--edge-t); transform: none; }
+}
+@media (max-width: 365px) {
+  .touch-game { --edge-l: max(6px, env(safe-area-inset-left)); --edge-r: max(6px, env(safe-area-inset-right)); --use: 68px; }
+  #pad-stick { padding: 5px; }
+  #pad-top { gap: 3px; }
+  #hud #score { font-size: 11px; }
+  #shop .catalog { font-size: 11px; }
+}
+/* Keep the dressing controls full-size, with the player visible alongside. */
+@media (max-height: 740px), (max-width: 699px) {
+  #wardrobe .dresser {
+    zoom: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: min(48vw, 390px);
+    max-height: calc(100% - var(--edge-t) - var(--edge-b));
+    padding: 8px 12px 11px;
+    right: var(--edge-r);
+    border-width: 3px;
+    border-radius: 21px;
+  }
+  #wardrobe h1 { font-size: 25px; }
+  #wardrobe .shuffle { width: 40px; height: 32px; }
+  #wardrobe .choices {
+    display: grid;
+    gap: 4px;
+    overflow-y: auto;
+    touch-action: pan-y;
+    align-items: stretch;
+    min-height: 0;
+  }
+  #wardrobe .choices > div {
+    display: grid;
+    align-items: center;
+    margin: 0;
+    grid-template-columns: 26% 74%;
+  }
+  #wardrobe label { display: block; text-align: left; font-size: 14px; margin: 0; }
+  #wardrobe label span { display: none; }
+  #wardrobe .rail { padding: 2px; }
+  #wardrobe .rail button { width: 38px; height: 33px; font-size: 24px; }
+  #wardrobe .swatches { padding: 6px; }
+  #wardrobe .swatches button { width: 11%; max-width: 31px; padding: 0; }
+  #wardrobe output { font-size: 16px; }
+  #wardrobe footer { margin: 0; }
+  #wardrobe footer button { min-height: 38px; font-size: 16px; padding: 1px; }
+}
+@media (max-width: 699px) and (orientation: portrait) {
+  #wardrobe .dresser {
+    width: min(95vw, 445px);
+    max-height: 54%;
+    bottom: var(--edge-b);
+    right: 50%;
+  }
+}

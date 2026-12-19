@@ -3,9 +3,12 @@ import {pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 const pages=[]
+const touch=process.argv.includes('--touch')
 const url=pathToFileURL(resolve('build/index.html')).href
 await finish(pages,async()=>{
- const ctx=await browser.newContext({viewport:{width:1000,height:600}})
+ const ctx=await browser.newContext(touch
+   ? {viewport:{width:844,height:390},hasTouch:true,isMobile:true}
+   : {viewport:{width:1000,height:600}})
  const add=async()=>{
    const p=await ctx.newPage()
    p.setDefaultTimeout(55000)
@@ -21,17 +24,27 @@ await finish(pages,async()=>{
  }
  const h=await add()
  const code=await host(h)
- await key(h,'p')
- if(!await h.isVisible('#pause'))await key(h,'p')
+ if(touch) await h.tap('#pad-pause')
+ else {
+   await key(h,'p')
+   if(!await h.isVisible('#pause'))await key(h,'p')
+ }
  await h.waitForSelector('#pause')
  const g=await add()
  await join(g,code)
  await g.waitForFunction(()=>document.getElementById('crewBadge').textContent.includes('2/4'))
- await key(g,'p')
+ if(touch){
+   await g.setViewportSize({width:390,height:844})
+   await g.tap('#pad-wave')
+   if(process.env.SHOTS) await g.screenshot({path:'test-output/crew.jpg'})
+   await g.tap('#pad-pause')
+ } else await key(g,'p')
  await g.waitForSelector('#pause')
- await click(g,'roomMenu')
+ if(touch)await g.tap('#roomMenu')
+ else await click(g,'roomMenu')
  assert.equal(await g.isVisible('#copyRoom'),false)
- await click(g,'leaveRoom')
+ if(touch)await g.tap('#leaveRoom')
+ else await click(g,'leaveRoom')
  await g.waitForSelector('#play')
  console.log('Standalone copy: two real file tabs joined and returned to title without access to Patch.')
 })

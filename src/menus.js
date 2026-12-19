@@ -1,4 +1,5 @@
 import css from './menus.css'
+import { touchDevice } from './touch.js'
 import { presets, graphicsName, levels } from './graphics.js'
 import { catalogue, cash, fmt, addons, has, missing, modCost, installedCount, upgradeCount } from './progression.js'
 import { audioOn, fx, soundtrack } from './sound.js'
@@ -99,6 +100,23 @@ export function menus(s, opt, saveOptions, demo, contactSupport) {
   if (demo)
     $('basics').textContent =
       'Run through the factory. Follow the green lanes and jump when the prompt appears. Checkpoints let you retry a section.'
+  if (touchDevice) {
+    $('speedLabel').textContent = 'Look speed'
+    $('basics').textContent = demo
+      ? 'Push the stick forward to start. Steer through the green lanes and tap Jump to clear gaps.'
+      : 'Drag on the street to look around. Aim the dot at a lemon, tap Pick, then follow the arrow to the board. Hold the yellow button to squeeze and take your cup to the stand.'
+    const gestures = [
+      ['Move or steer', 'Left stick'],
+      ['Sprint', 'Push all the way'],
+      ['Face your next stop', 'Compass'],
+      ['Find upgrades', 'Garage icon'],
+      ['Work faster', 'Drag while holding'],
+      ['Aim and throw', 'Hold Throw, then release'],
+      ['Start the factory run', 'Push forward'],
+    ]
+    $('bindings').innerHTML = gestures.map(([name, move]) =>
+      '<div><dt>' + name + '</dt><dd>' + move + '</dd></div>').join('')
+  }
   function showPage(page) {
     const returning = book.open && page === 'settings' && !$('graphics').hidden
     for (const key in pages) $(key).hidden = key !== page

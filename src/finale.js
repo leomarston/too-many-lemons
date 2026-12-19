@@ -11,7 +11,7 @@ const $ = (id) => document.getElementById(id)
 const floorTime = [90, 76, 59, 43, 17]
 const markers = [0, 38, 78, 113, 152, 197, 234, 271, 307, 325]
 const formatTime = (v) => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0')
-export function finale({ save, lock, done, exit, crew, renderer }) {
+export function finale({ save, lock, done, exit, crew, renderer, stick }) {
   const course = factory(),
     film = finaleFilm(course),
     held = new Set()
@@ -281,6 +281,9 @@ export function finale({ save, lock, done, exit, crew, renderer }) {
       : mode === 'ready' && checkpoint
         ? 76
         : entry.fov + clamp(r.v / 10) * 6
+    if (stick && c.aspect < 1) c.fov = desk
+      ? Math.max(c.fov, Math.atan(.76 / c.aspect) * 360 / PI)
+      : Math.min(102, c.fov + (1 - c.aspect) * 48)
     c.updateProjectionMatrix()
     tilt = damp(tilt, -r.dx * (auto ? 0.017 : 0.006), 11, dt)
     yaw = damp(yaw, 0, hit('W') ? 3 : 1.6, dt)
@@ -316,8 +319,8 @@ export function finale({ save, lock, done, exit, crew, renderer }) {
   function advance(dt) {
     const r = runner
     const auto = stage === 2 && r.s >= 154
-    const dir = +hit('D') - hit('A')
-    const fwd = +hit('W') - hit('S')
+    const dir = clamp(+hit('D') - hit('A') + (stick && Math.abs(stick.x) > .15 ? stick.x * 1.75 : 0), -1, 1)
+    const fwd = clamp(+hit('W') - hit('S') - (stick && Math.abs(stick.y) > .2 ? Math.sign(stick.y) : 0), -1, 1)
     const target = auto ? 10.9 : stage === 3 ? 6.65 * fwd : 5.86 * fwd
     r.dx = damp(r.dx, dir * (auto ? 7.62 : 5.94), auto ? 10 : 14, dt)
     r.v = damp(r.v, target, auto ? 4 : 11, dt)
@@ -416,6 +419,7 @@ export function finale({ save, lock, done, exit, crew, renderer }) {
       if (time >= (mode === 'credits' ? 17 : 25)) skip()
       return
     }
+    if (mode === 'ready' && stick?.y < -.2) launch()
     const before = animation
     animation += dt
     time += dt
@@ -459,6 +463,7 @@ export function finale({ save, lock, done, exit, crew, renderer }) {
     teamWin,
     syncRace,
     stageScene: course.scene,
+    deskTargets: course.deskTargets,
     key,
     look,
     update,

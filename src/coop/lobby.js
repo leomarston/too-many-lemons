@@ -1,4 +1,5 @@
 import { local, multiplayer, changeRoom } from './link.js'
+import { touchDevice } from '../touch.js'
 import css from './lobby.css'
 const $=id=>document.getElementById(id)
 export function lobby(demo, guest, startRoom, leave, invite) {
@@ -78,7 +79,7 @@ export function lobby(demo, guest, startRoom, leave, invite) {
         enter()
       }
       $('enterRoom').textContent=guest?'Join the street':'Play as host'
-      show('Room '+code,(guest?'Your own save stays separate. ':'Share this code with friends. ')+'Stand close and press X to pass a lemon or a cup. Press B to wave.',true)
+      show('Room '+code,(guest?'Your own save stays separate. ':'Share this code with friends. ')+(touchDevice?'Stand close and tap Pass to share a lemon or cup.':'Stand close and press X to pass a lemon or a cup. Press B to wave.'),true)
     },
     fail(text){ connected=false;badge.hidden=true;show('Room closed',text) },
     hud(text,visible){

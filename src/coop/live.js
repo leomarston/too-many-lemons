@@ -1,5 +1,6 @@
 // Business changes travel reliably. Avatar poses can be discarded between frames.
 import { scene, table, stand } from '../core.js'
+import { touchDevice } from '../touch.js'
 import { bench } from '../workshop.js'
 import { docks, location as station } from '../equipment.js'
 import { catalogue, total, duration, has, powered, manualRate, dragLimit } from '../progression.js'
@@ -443,7 +444,7 @@ export function teamwork({state:s,opt,debug,demo,code,context,refresh,save,start
        announce()
      }
    }
-   const prompt=!c.busy&&(s.hands||s.cups)&&!s.lastHand&&nearest()?' · X Pass':''
+   const prompt=!touchDevice&&!c.busy&&(s.hands||s.cups)&&!s.lastHand&&nearest()?' · X Pass':''
    ui.hud(label+'  ·  '+players.size+'/4'+prompt,c.active&&!c.final?.running&&!c.shop.open&&!c.plant.ended)
  }
  return {
@@ -460,6 +461,7 @@ export function teamwork({state:s,opt,debug,demo,code,context,refresh,save,start
      const pid=claims.get(key)
      if(pid&&pid!==id)return players.get(pid)?.pose
    },
+   get canPass(){return live && !s.lastHand && (s.hands||s.cups) && !context().busy && !!nearest()},
    carry(){
      if(!live||context().busy)return
      const p=nearest()

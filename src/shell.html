@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Too Many Lemons</title>
     <style>
       @font-face {
@@ -424,7 +424,7 @@
         </svg>
       </div>
       <div id="dot"></div>
-      <div id="prompt">
+      <div id="prompt" hidden>
         <div id="action"></div>
         <div id="meter"><div id="fill"></div></div>
         <div id="sub" class="shadow"></div>
@@ -467,7 +467,7 @@
           <label>Master volume <span class="slider"><input type="range" min="0" max="100" step="5" id="volume" /><output for="volume"></output></span></label>
           <label>Music <span class="slider"><input type="range" min="0" max="100" step="5" id="music" /><output for="music"></output></span></label>
           <div>Sound <button id="sound"></button></div>
-          <label>Mouse speed <span class="slider"><input type="range" id="speed" min="4" max="35" value="13"/><output for="speed"></output></span></label>
+          <label><span id="speedLabel">Mouse speed</span> <span class="slider"><input type="range" id="speed" min="4" max="35" value="13"/><output for="speed"></output></span></label>
           <label for="quality">Graphics <button id="quality" data-page="graphics" aria-controls="graphics"></button></label>
           <div>Pickup lean <button id="pickupLean"></button></div>
           <div>Menu motion <button id="motion"></button></div>

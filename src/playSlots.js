@@ -1,6 +1,7 @@
 import { camera, PI, V, T, ease, clamp } from './core.js'
 import { stakes, recover, reserve, settle } from './slots.js'
 import { fx } from './sound.js'
+import { touchDevice } from './touch.js'
 import css from './slots.css'
 const cash = (n) => '$' + n.toLocaleString('en-US')
 export function playSlots(machine, state, refresh, leave) {
@@ -81,7 +82,7 @@ export function playSlots(machine, state, refresh, leave) {
       ? ''
       : !state.wallet
         ? 'Sell a cup of lemonade to play'
-        : 'Pull the lever or press Space' + (result ? '  ·  ' + cash(stake) : '')
+        : (touchDevice ? 'Pull the lever' : 'Pull the lever or press Space') + (result ? '  ·  ' + cash(stake) : '')
   }
   function start() {
     if (!ready() || !reserve(state, stake)) return

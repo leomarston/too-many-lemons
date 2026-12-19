@@ -60,6 +60,7 @@ import {
   cash,
   fmt,
 } from './progression.js'
+import { touchDevice, touchWords } from './touch.js'
 import { equipment, docks, location, motorSwitch } from './equipment.js'
 import { height, dig, resizeHill, fruit } from './hill.js'
 import { linkBlock, loose, remove, takeFruit, pluck, slopeCollider } from './physics.js'
@@ -174,7 +175,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
       ended = false
       if (demo) return beginFinale(true)
       hud.hidden = false
-      document
+      if (!touchDevice) document
         .querySelector('body > canvas')
         ?.requestPointerLock?.()
         ?.catch(() => {})
@@ -182,6 +183,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     if (document.pointerLockElement) document.exitPointerLock()
   }
   function say(text) {
+    text = touchWords(text)
     notice = text.length>42 ? 4.6 : 3.1
     $('milestone').textContent = text
     $('milestone').hidden = false
@@ -884,11 +886,11 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     dispatch(s, n, 'roller')
     refresh('roll',i)
   }
-  function driving(dt, keys) {
+  function driving(dt, keys, stick) {
     const v = s[car],
       o = objects.get(car)
-    const throttle = Number(keys.has('KeyW')) - Number(keys.has('KeyS'))
-    const steering = Number(keys.has('KeyA')) - Number(keys.has('KeyD'))
+    const throttle = clamp(Number(keys.has('KeyW')) - Number(keys.has('KeyS')) - (stick?.y || 0), -1, 1)
+    const steering = clamp(Number(keys.has('KeyA')) - Number(keys.has('KeyD')) - (stick?.x || 0), -1, 1)
     speed = damp(
       speed,
       throttle * 5.8 * bonus(s,3) * driveBoost(s,car) * (car === 'loader' && s.scoop ? 0.71 : 1),
@@ -959,7 +961,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     const side = car === 'roller' ? 1.84 : 1.46
     camera.position.set(v.x - dx * pullback - dz * side, 4.74 + shake, v.z - dz * pullback + dx * side)
     camera.lookAt(v.x + dx * 1.73, 0.652, v.z + dz * 1.73)
-    camera.fov = 64
+    camera.fov = touchDevice && camera.aspect < 1 ? 90 : 64
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
@@ -1020,7 +1022,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
       for(const packet of s.pipeline)packet.t=Math.min(1,packet.t+dt/pipeTime(s))
     }
   }
-  function tick(dt, down, keys, action, reach, moving, grounded, manual, approaching) {
+  function tick(dt, down, keys, action, reach, moving, grounded, manual, approaching, stick) {
     const reaching =
       approaching &&
       (working === 'twist' || (job?.type === 'fill' && !job.id) || (job?.type === 'tip' && job.id === 'pail'))
@@ -1055,7 +1057,7 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     automate(dt)
     if (job && !reaching) advanceJob(dt, down)
 
-    if (car) driving(dt, keys)
+    if (car) driving(dt, keys, stick)
     else travel += moving * dt * 6
     if (s.buried && down) {
       s.buried = Math.max(0, s.buried - dt)
@@ -1338,6 +1340,11 @@ export function works(s, pos, refresh, save, beginFinale, liftCups, leanIntoBuck
     say,
     get busy() {
       return !!(working || car || job)
+    },
+    get canCollect() {
+      if (job || car || s.cargo || s.cups) return false
+      if (s.drink) return s.hands < 2 && dist(location(s.source)) < 2.4
+      return s.docked && !s.slices && dist(location(s.docked)) < 2.4
     },
     get driving() {
       return !!car

@@ -1,3 +1,4 @@
+import { touchDevice, touchControls, touchWords } from './touch.js'
 import { awards, relevant, awardText } from './stand.js'
 import { lawnDetail } from './meadow.js'
 import { restoreGraphics, graphicsRatio, configureShadows } from './graphics.js'
@@ -112,7 +113,7 @@ const previous = roomCode ? {} : demo ? { state: { sold: 1e9, finished: true, ti
     motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
     muted: false,
     speed: 13,
-    quality: 'High',
+    quality: touchDevice ? 'Low' : 'High',
     ...load(optionKey),
   }
 restoreGraphics(opt)
@@ -165,7 +166,7 @@ let active = false,
   impulse = 0,
   reach = null,
   action = '',
-  hudMode = '',
+  hudMode = null,
   sellDelay = 0,
   steps = 0,
   bob = 0,
@@ -260,7 +261,7 @@ function options(graphicsChanged = false) {
 }
 function resize() {
   const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight)
-  const ratio = graphicsRatio(w,h,devicePixelRatio,opt.graphics.scale)
+  const ratio = graphicsRatio(w,h,touchDevice ? Math.min(2.25, devicePixelRatio) : devicePixelRatio,opt.graphics.scale)
   const canvas = renderer.domElement
   if (renderer.getPixelRatio() !== ratio || canvas.style.width !== w + 'px' || canvas.style.height !== h + 'px') {
     renderer.setDrawingBufferSize(w,h,ratio)
@@ -287,6 +288,7 @@ function look(x, y) {
   turn = clamp(turn + x, -108, 108)
 }
 function setScreen(type) {
+  touch?.reset()
   dresser?.show(type === 'hud')
   if (type === 'hud' && dresser?.open) type = 'wardrobe'
   shop?.show(type === 'hud')
@@ -297,7 +299,7 @@ function setScreen(type) {
 }
 // Keep the opening outside the simulation. No autosave, production,
 // movement or time-limited tutorial prompts run until control is handed over.
-let story, finalRun, restoreStreet
+let story, finalRun, restoreStreet, touch
 function beginFinale(replay = false) {
   if (finalRun?.running) return
   keys.clear()
@@ -308,6 +310,7 @@ function beginFinale(replay = false) {
   finalRun ??= finale({
     renderer,
     crew,
+    stick: touch?.axis,
     lock: lockMouse,
     exit: crew.exit,
     save(checkpoint) {
@@ -415,6 +418,7 @@ function start(afterFilm = false) {
   }
 }
 function lockMouse() {
+  if (touchDevice) return
   const el = renderer.domElement
   try {
     if (!el.requestPointerLock) unlocked = true
@@ -522,68 +526,10 @@ function input() {
       }
       return
     }
-    if(crew.live&&e.code==='KeyX')return crew.carry()
-    if(crew.live&&e.code==='KeyB')return crew.wave()
-    keys.add(e.code)
     if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault()
-    if (e.code === 'Escape' || e.code === 'KeyP') pause()
-    if (e.code === 'KeyM') {
-      opt.muted = !opt.muted
-      options()
-    }
-    if (e.code === 'KeyT' && !e.repeat && !tool.working && !launcherTool.aiming) {
-      aim()
-      plant.toggleMotor(action)
-    }
-    if (e.code === 'KeyE') {
-      held = true
-      act()
-    }
-    if (
-      e.code === 'KeyR' &&
-      !tool.reaching &&
-      !tool.working &&
-      !launcherTool.aiming &&
-      sellDelay <= 0 &&
-      crew.reserve('fill') && plant.fill()
-    ) {
-      vel.set(0, 0, 0)
-      faceTime = 0
-    }
-    if (e.code === 'KeyG' && !plant.busy && !tool.working) {
-      faceTime = 0.46
-      garageGuide = true
-      faceTarget = bay.open && inBay(pos) ? bench : door
-    }
-    if (e.code === 'KeyF' && !tool.working && !plant.busy) {
-      garageGuide = false
-      faceTime = 0.39
-      faceTarget = inside(pos)
-        ? frontDoor
-        : inBay(pos) && !launcherTool.aiming
-          ? door
-          : launcherTool.aiming
-            ? basket
-            : plant.target() || stand
-    }
-    if (e.code === 'KeyH' && !plant.busy && !tool.working && !launcherTool.aiming) {
-      faceTime = 0.39
-      garageGuide = false
-      faceTarget = frontDoor
-    }
-    if (e.code === 'KeyQ') readyThrow()
-    if (e.code === 'Space' && !plant.busy && !tool.working && grounded) {
-      vel.y = 5.85
-      grounded = false
-      fx('hop')
-    }
+    streetKey(e.code)
   })
-  window.addEventListener('keyup', (e) => {
-    finalRun?.release(e.code)
-    const pressed = keys.delete(e.code)
-    if (e.code === 'KeyE') held = false
-    if (!casino.open && e.code === 'KeyQ' && pressed) toss()
-  })
+  window.addEventListener('keyup', (e) => releaseKey(e.code))
   window.addEventListener('mousemove', (e) => {
     if (finalRun?.running) {
       if (locked || mouse) finalRun.look(e.movementX, e.movementY, opt.speed * 0.000151)
@@ -611,6 +557,81 @@ function input() {
     if (e.button === 0) mouse = false
     if (e.button === 2) toss()
   })
+}
+function streetKey(code) {
+  if(crew.live&&code==='KeyX')return crew.carry()
+  if(crew.live&&code==='KeyB')return crew.wave()
+  keys.add(code)
+  if (code === 'Escape' || code === 'KeyP') pause()
+  if (code === 'KeyM') {
+    opt.muted = !opt.muted
+    options()
+  }
+  if (code === 'KeyT' && !tool.working && !launcherTool.aiming) {
+    aim()
+    plant.toggleMotor(action)
+  }
+  if (code === 'KeyE') {
+    held = true
+    act()
+  }
+  if (
+    code === 'KeyR' &&
+    !tool.reaching &&
+    !tool.working &&
+    !launcherTool.aiming &&
+    sellDelay <= 0 &&
+    crew.reserve('fill') && plant.fill()
+  ) {
+    vel.set(0, 0, 0)
+    faceTime = 0
+  }
+  if (code === 'KeyG' && !plant.busy && !tool.working) {
+    faceTime = 0.46
+    garageGuide = true
+    faceTarget = bay.open && inBay(pos) ? bench : door
+  }
+  if (code === 'KeyF' && !tool.working && !plant.busy) {
+    garageGuide = false
+    faceTime = 0.39
+    faceTarget = inside(pos)
+      ? frontDoor
+      : inBay(pos) && !launcherTool.aiming
+        ? door
+        : launcherTool.aiming
+          ? basket
+          : plant.target() || stand
+  }
+  if (code === 'KeyH' && !plant.busy && !tool.working && !launcherTool.aiming) {
+    faceTime = 0.39
+    garageGuide = false
+    faceTarget = frontDoor
+  }
+  if (code === 'KeyQ') readyThrow()
+  if (code === 'Space' && !plant.busy && !tool.working && grounded) {
+    vel.y = 5.85
+    grounded = false
+    fx('hop')
+  }
+}
+function releaseKey(code, cancelled = false) {
+  finalRun?.release(code)
+  const pressed = keys.delete(code)
+  if (code === 'KeyE') held = false
+  if (code === 'KeyQ' && pressed && !casino.open) {
+    if (cancelled) launcherTool.cancel()
+    else toss()
+  }
+}
+function touchKey(code) {
+  if (crew.dialog) return
+  if (code === 'KeyP') return pause()
+  if (finalRun?.running) return finalRun.key(code)
+  if (active && !$('hud').hidden && !plant.ended) streetKey(code)
+}
+function touchDrag(dx, dy, onAction) {
+  if (finalRun?.running) finalRun.look(dx, dy, opt.speed * 0.000151)
+  else if (active && !$('hud').hidden && (!onAction || plant.busy || tool.working)) look(dx, dy)
 }
 function dist(o) {
   return Math.hypot(pos.x - o.x, pos.z - o.z)
@@ -818,10 +839,11 @@ function move(dt) {
     )
     faceTime -= dt
   }
-  const x = key('KeyD') - key('KeyA'),
-    z = key('KeyS') - key('KeyW'),
+  const stick = touch?.axis
+  const x = key('KeyD') - key('KeyA') + (stick?.x || 0),
+    z = key('KeyS') - key('KeyW') + (stick?.y || 0),
     len = Math.max(1, Math.hypot(x, z))
-  const speed = state.buried ? 0 : ((key('ShiftLeft') || key('ShiftRight') ? 7.24 : 4.42) * plant.speed) / len
+  const speed = state.buried ? 0 : ((key('ShiftLeft') || key('ShiftRight') || (stick && Math.hypot(stick.x, stick.y) > 0.8) ? 7.24 : 4.42) * plant.speed) / len
   const accel = grounded ? 15 : 5.65
   vel.x = damp(vel.x, (Math.cos(yaw) * x + Math.sin(yaw) * z) * speed, accel, dt)
   vel.z = damp(vel.z, (-Math.sin(yaw) * x + Math.cos(yaw) * z) * speed, accel, dt)
@@ -919,7 +941,7 @@ function updateCamera(moving, dt) {
   )
   if (opt.pickupLean) lean.apply(camera, dt, moving, key || !grounded || launcherTool.aiming)
   else lean.reset()
-  const goal = 63 + moving * 1.64
+  const goal = 63 + moving * 1.64 + (touchDevice ? clamp((1 - camera.aspect) * 54, 0, 36) : 0)
   if (Math.abs(camera.fov - goal) > 0.014) {
     camera.fov = goal
     camera.updateProjectionMatrix()
@@ -948,6 +970,11 @@ function guide(name, o, h) {
   } else if (y < -0.58 || y > 0.6) {
     ang = y > 0 ? 180 : 0
     y = clamp(y, -0.58, 0.6)
+  }
+  if (touch) {
+    const margin = Math.min(.43, 168 / innerWidth)
+    x = clamp(x, margin - 1, 1 - margin)
+    if (Math.abs(x) > .44) y = Math.max(-.09, y)
   }
   g.style.left = 50 + 50 * x + '%'
   g.style.top = 50 - 50 * y + '%'
@@ -1109,6 +1136,12 @@ function ui() {
   $('meter').hidden = !hasMeter
   if (hasMeter)
     $('fill').style.width = clamp((plant.operating ? plant.amount : tool.progress) * 100, 0, 100) + '%'
+  if (touch) {
+    if (title === 'Turn every lemon into lemonade.') title = crew.live ? '' : 'Drag to look around'
+    message = touchWords(message)
+    extra = touchWords(extra)
+    controls = ''
+  }
   let token = message + extra + controls + title + action
   if (hudMode !== token) {
     $('hint').textContent = title
@@ -1136,7 +1169,7 @@ async function boot() {
   await Promise.all([document.fonts.load('800 44px "Baloo 2"'), document.fonts.load('600 44px Fredoka')])
   await loading(22)
   renderer = new T.WebGPURenderer({
-    antialias: true,
+    antialias: !touchDevice,
     forceWebGL: useGL,
     powerPreference: 'high-performance',
   })
@@ -1270,6 +1303,7 @@ async function boot() {
   refresh()
   input()
   crew.setup()
+  if (touchDevice) touch = touchControls({press:touchKey, release:releaseKey, drag:touchDrag})
   transfers(saveKey,crew,demo,()=>{importing=true})
   options()
   if (previous.state)
@@ -1341,7 +1375,7 @@ async function boot() {
         vel.set(0, 0, 0)
         save()
       }
-      plant.tick(dt, held || mouse, keys, action, reach, moving, grounded, tool.working, view.approaching)
+      plant.tick(dt, held || mouse, keys, action, reach, moving, grounded, tool.working, view.approaching, touch?.axis)
       if (!finalRun?.running) {
         guests.tick(dt)
         step(dt, pos, catchFruit)
@@ -1354,6 +1388,10 @@ async function boot() {
       }
     }
     crew.tick(dt)
+    touch?.sync({active, story, finalRun, plant, tool, state, action, crew,
+      aiming: launcherTool.aiming, garage: !inside(pos),
+      home: !inside(pos) && !inBay(pos) && !action && pos.x > 5 && pos.x < 15.6 && pos.z > 8 && pos.z < 17,
+    })
     const menuView = !active && !story?.playing && !started
     const repaint = menuView && opt.motion && !document.hidden && time - previewAt >= 32
     if (framesInFlight < 2 && (active || debug || story?.playing || !times.length || settingsDirty || repaint)) {
@@ -1389,6 +1427,6 @@ await boot()
 startStreet().catch((e) => {
   console.error(e.stack)
   document.getElementById('wait').textContent =
-    'Could not open the street. Try a current desktop Chrome window with graphics acceleration enabled. ' +
+    'Could not open the street. Try a current browser with hardware graphics enabled. ' +
     e.message
 })
