@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Too Many Lemons</title>
+    <style>
+      @font-face {
+        font-family: Fredoka;
+        src: url(data:font/woff2;base64,FREDOKA);
+        font-weight: 300 700;
+      }
+      @font-face {
+        font-family: 'Baloo 2';
+        src: url(data:font/woff2;base64,BALOO_2);
+        font-weight: 800;
+      }
+      :root {
+        --ui: 'Baloo 2', sans-serif;
+        --ink: #31231c;
+        --milk: #fffae6;
+        --red: #ed3936;
+        --lemon: #ffcf23;
+        --edge: #48261c;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      body {
+        background: linear-gradient(#60aeff, #cdeefc);
+        margin: 0;
+        overflow: hidden;
+        font: 800 18px/1.25 var(--ui);
+        color: var(--milk);
+      }
+      canvas {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        outline: none;
+      }
+      button {
+        font: 800 22px var(--ui);
+        cursor: pointer;
+        border: none;
+        color: inherit;
+        background: none;
+      }
+      button:hover {
+        filter: brightness(1.09);
+        transform: translateY(-2px);
+      }
+      button:active {
+        transform: translateY(3px);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #menu,
+      #hud,
+      #pause {
+        z-index: 1;
+        position: absolute;
+        inset: 0;
+      }
+      #menu #logo,
+      .openingTitle {
+        position: absolute;
+        left: 50%;
+        top: 3.3%;
+        width: min(81vw, 680px, 39.83vh);
+        height: auto;
+        filter: url(#titleInk);
+        object-fit: contain;
+        transform: translateX(-50%) rotate(-3deg);
+        user-select: none;
+        pointer-events: none;
+      }
+      .primary {
+        background: linear-gradient(#ff5547, #eb2c29);
+        border: 3px solid #431e18;
+        border-radius: 1.6em;
+        box-shadow:
+          inset 0 3px #ff9582,
+          inset 0 -5px #bf2521,
+          0 4px 0 #411f19,
+          0 8px 16px #431e1833;
+        text-shadow: 0 2px #922920;
+        min-width: 7em;
+        font: 800 clamp(22px, 3.8vh, 38px)/1.25 var(--ui);
+        padding: 0.41em 1.12em 0.56em;
+        transition: transform 0.1s;
+      }
+      .primary svg {
+        width: 0.68em;
+        fill: currentColor;
+        vertical-align: -0.04em;
+        margin-right: 0.37em;
+      }
+      .shadow {
+        text-shadow:
+          0 2px 2px #1a1118bb,
+          0 0 6px #23151077;
+      }
+      #hud {
+        pointer-events: none;
+        font-size: clamp(15px, 2.4vh, 22px);
+        font-family: var(--ui);
+        font-weight: 800;
+      }
+      #dot {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 1.65px #241908bb,
+          0 1px 3px #0007;
+        background: #fffdfa;
+        transform: translate(-50%, -50%);
+      }
+      #score {
+        position: absolute;
+        top: 3.4%;
+        left: 2.15%;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.36em;
+        font-variant-numeric: tabular-nums;
+      }
+      .badge {
+        display: flex;
+        align-items: center;
+        gap: 0.38em;
+        background: #261e1cce;
+        border-radius: 1.7em;
+        min-height: 2.12em;
+        padding: 0.24em 0.73em 0.26em 0.3em;
+        box-shadow: 0 2px 1px #21130f33;
+        backdrop-filter: blur(3px);
+      }
+      #money {
+        position: relative;
+        font-size: 1.13em;
+      }
+      #money svg {
+        width: 1.42em;
+        height: 1.42em;
+      }
+      #count,
+      #carry {
+        font-size: 0.93em;
+        padding: 0.32em 0.74em;
+      }
+      #cashpop {
+        position: absolute;
+        left: calc(100% + 0.42em);
+        color: #ffdd36;
+        font-size: 1.05em;
+        white-space: nowrap;
+        opacity: 0;
+        -webkit-text-stroke: 3px var(--ink);
+        paint-order: stroke;
+      }
+      #cashpop.go {
+        animation: cash 1.4s 0.22s both;
+      }
+      @keyframes cash {
+        0% {
+          opacity: 0;
+          transform: translateY(0.65em);
+        }
+        22%,
+        70% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-0.55em);
+        }
+      }
+      #hint {
+        position: absolute;
+        top: 3.6%;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 1.1em;
+      }
+      #controls {
+        position: absolute;
+        bottom: 3.2%;
+        left: 2.35%;
+        display: flex;
+        gap: 1.07em;
+        align-items: center;
+        font-size: 0.84em;
+        white-space: nowrap;
+      }
+      kbd {
+        font: 800 0.82em/1.25 var(--ui);
+        color: #382818;
+        background: var(--milk);
+        border-radius: 0.39em;
+        padding: 0.085em 0.39em;
+        display: inline-block;
+        vertical-align: 0.071em;
+        box-shadow:
+          0 0.138em #d1bda3,
+          0 0.18em 0.36em #2d170d66;
+        text-shadow: none;
+        margin-right: 0.25em;
+      }
+      #prompt {
+        position: absolute;
+        bottom: 13.5%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        white-space: nowrap;
+      }
+      @media (min-aspect-ratio: 11/10) {
+        #prompt.at-board {
+          left: auto;
+          right: 3%;
+          transform: none;
+        }
+      }
+      #action {
+        background: #281e18e8;
+        border: 2px solid #fff8ddcf;
+        box-shadow: 0 4px 8px #2c160c44;
+        border-radius: 1.6em;
+        padding: 0.48em 1.06em 0.56em;
+        font-size: 1.13em;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.44em;
+      }
+      #action b {
+        font-weight: 800;
+        color: #ffdc46;
+      }
+      #sub {
+        font-size: 0.87em;
+        margin-top: 0.63em;
+      }
+      #sub:empty {
+        display: none;
+      }
+      #meter {
+        height: 0.42em;
+        width: 82%;
+        margin: 0.57em auto 0;
+        background: #473328cd;
+        border-radius: 1em;
+        overflow: hidden;
+        box-shadow: 0 1px 3px #0003;
+      }
+      #fill {
+        height: 100%;
+        width: 60%;
+        border-radius: 1em;
+        background: linear-gradient(#ffef5d, #ffbb00);
+      }
+      #guide {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        transform: translate(-50%, -50%);
+        font-size: 0.9em;
+        white-space: nowrap;
+      }
+      #guideName {
+        background: #2c211bc9;
+        border: 1px solid #ffefd980;
+        padding: 0.26em 0.64em;
+        border-radius: 2em;
+      }
+      #arrow {
+        height: 1.2em;
+        width: 1.36em;
+        filter: drop-shadow(0 2px 1px #37241577);
+        margin-top: 0.13em;
+      }
+      #pauseKey {
+        position: absolute;
+        top: 3.95%;
+        right: 2.3%;
+        font-size: 0.82em;
+      }
+      @media (max-width: 800px) {
+        #score { font-size: 0.9em; }
+        #cashpop { font-size: 0.86em; }
+        #hint {
+          top: 12%;
+        }
+        #controls {
+          font-size: 0.69em;
+        }
+      }
+      #film {
+        position:fixed;inset:0;z-index:4;background:linear-gradient(#22102830,transparent 23%,transparent 68%,#1b101b70);
+        box-shadow:inset 0 6.5vh #17101a,inset 0 -6.5vh #17101a;
+      }
+      #shade, #filmPause {position:absolute;inset:0;background:#17101a;pointer-events:none;z-index:3}
+      #filmPause {display:grid;place-items:center;background:#170e1bb5;pointer-events:auto;z-index:6}
+      #film .openingTitle {top:43%;width:min(83vw, 83vh)}
+      #line {position:absolute;left:6%;right:6%;bottom:9%;text-align:center;font:800 clamp(17px,min(4vh,4.9vw),48px)/1.12 var(--ui);text-shadow:0 .075em 0 #251629,0 0 .26em #251629;-webkit-text-stroke:.117em #24172a;paint-order:stroke;}
+      #skipFilm {position:absolute;right:2%;z-index:5;font-size:clamp(13px,2.45vh,19px)}
+      #skipFilm {bottom:0;height:6.5vh;display:flex;align-items:center;gap:.6em;color:#fff9e8}
+      #skipFilm span {border:1.5px solid #fcebd595;font:700 .73em Fredoka;letter-spacing:.07em;padding:.1em .5em;border-radius:.35em}
+      #film:after {content:"";position:absolute;bottom:0;height:3px;background:#ffcf23;width:var(--elapsed)}
+    </style>
+  </head>
+  <body>
+    <!-- The loading screen, menu and film share one wordmark treatment. -->
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+      <defs>
+        <filter id="titleInk" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB">
+          <!-- Expand the silhouette equally on every side and round off the joins. -->
+          <feMorphology in="SourceAlpha" operator="dilate" radius=".009 .021" />
+          <feGaussianBlur stdDeviation=".005 .0115" />
+          <feComponentTransfer result="outline">
+            <feFuncA type="linear" slope="4" intercept="-0.65" />
+          </feComponentTransfer>
+          <feFlood flood-color="#50281b" />
+          <feComposite in2="outline" operator="in" result="ink" />
+          <!-- This contour follows the narrow gap between the two rows of the approved mark. -->
+          <feImage x="0" y="0" width="1" height="1" preserveAspectRatio="none"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1637 709' preserveAspectRatio='none'%3E%3Cpath d='M0 308H110L155 327H245L296 316L349 313L401 301L548 312L701 304H790L926 296L1040 307L1160 302L1260 305L1340 298L1455 311H1474L1517 302H1637V709H0Z'/%3E%3C/svg%3E" result="bottomRow" />
+          <feFlood flood-color="#fffbe4" />
+          <feComposite in2="SourceAlpha" operator="in" result="cream" />
+          <feOffset in="SourceAlpha" dy="-.024" result="upper" />
+          <feFlood flood-color="#ffdf21" />
+          <feComposite in2="upper" operator="in" result="yellow" />
+          <feFlood flood-color="#f89a08" />
+          <feComposite in="yellow" operator="over" />
+          <feComposite in2="bottomRow" operator="in" />
+          <feComposite in2="cream" operator="atop" />
+          <feComposite in2="ink" operator="over" />
+        </filter>
+      </defs>
+    </svg>
+    <div id="wait" class="stand-loader">
+      <img class="stand-art" src="data:image/jpeg;base64,LEMON_HILL" alt="" fetchpriority="high" />
+      <div class="stand-mark">
+        <img id="logo" alt="Too Many Lemons" src="data:image/png;base64,LEMON_WORDMARK" />
+        <i aria-hidden="true"></i><i aria-hidden="true"></i>
+      </div>
+      <div class="stand-progress">
+        <div id="loadProgress" role="progressbar" aria-labelledby="loadLabel" aria-valuenow="0">
+          <div class="stand-track"><div class="stand-juice"></div></div>
+          <div class="stand-rider"><!--MASCOT--></div>
+        </div>
+        <span id="loadLabel">Setting up the stand…</span>
+      </div>
+    </div>
+    <main id="menu" class="front" hidden>
+      <div id="titleStack">
+        <div id="titlehint" hidden></div>
+        <nav class="choices" aria-label="Main menu">
+          <button id="play" class="start" data-icon="play"><span id="playLabel">Play</span></button>
+          <button id="friends" data-icon="crew">Co-op</button>
+          <button data-page="settings" data-icon="gear">Settings</button>
+          <button data-page="help" data-icon="pad">How to play</button>
+        </nav>
+      </div>
+      <aside class="tools">
+        <button id="speaker" data-icon="volume" aria-label="Mute sound"></button>
+        <button id="expand" data-icon="expand" aria-label="Enter fullscreen"></button>
+      </aside>
+      <div class="reels">
+        <button id="replay" data-icon="film" hidden>Replay intro</button>
+        <button id="replayFinal" data-icon="film" hidden>Replay finale</button>
+      </div>
+    </main>
+    <div id="film" hidden>
+      <div id="line"></div><div id="shade"></div>
+      <button id="skipFilm"><span>SPACE</span> Skip</button>
+      <div id="filmPause" class="front" hidden>
+        <div><h1>Intro paused</h1>
+          <nav class="choices">
+            <button class="start" id="resumeFilm" data-icon="play">Resume</button>
+            <button id="skipPaused" data-icon="film">Skip intro</button>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <div id="hud" hidden>
+      <div id="score">
+        <div id="money" class="badge">
+          <svg viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="18" fill="#f19518" stroke="#501f0a" stroke-width="2" />
+            <circle cx="20" cy="18.5" r="16.5" fill="#ffce28" stroke="#ffea78" stroke-width="2.4" />
+            <circle cx="20" cy="19" r="12.5" fill="#ffbc16" stroke="#e28a15" stroke-width="1.5" />
+            <text x="20" y="26.5" text-anchor="middle" fill="#fff29f" font-size="23" font-weight="800">
+              $
+            </text></svg
+          ><span id="cash">0</span>
+          <span id="cashpop" aria-hidden="true"></span>
+        </div>
+        <div class="badge" id="carry" hidden></div>
+        <div class="badge" id="count" hidden></div>
+      </div>
+      <div id="hint" class="shadow"></div>
+      <div id="pauseKey" class="shadow"><kbd>Esc</kbd> Pause</div>
+      <div id="guide">
+        <span id="guideName"></span
+        ><svg viewBox="0 0 32 24" id="arrow">
+          <path
+            d="M3 4L16 19L29 4L16 8Z"
+            fill="#ffdd29"
+            stroke="#42281a"
+            stroke-width="3"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <div id="dot"></div>
+      <div id="prompt">
+        <div id="action"></div>
+        <div id="meter"><div id="fill"></div></div>
+        <div id="sub" class="shadow"></div>
+      </div>
+      <div id="controls" class="shadow"></div>
+    </div>
+    <div id="pause" class="front" hidden>
+      <div class="pauseLayout">
+        <div>
+          <h1>Paused</h1>
+          <nav class="choices" aria-label="Pause menu">
+            <button id="resume" data-icon="play" class="start">Resume</button>
+            <button data-page="settings" data-icon="gear">Settings</button>
+            <button data-page="help" data-icon="pad">How to play</button>
+            <button id="roomMenu" data-icon="crew" hidden>Multiplayer</button>
+            <button id="home" data-icon="home">Title screen</button>
+          </nav>
+        </div>
+        <section id="receipt">
+          <i class="tape"></i>
+          <header><span data-icon="lemon"></span> LEMUN AID</header>
+          <div class="dashes">Stand report</div>
+          <dl>
+            <div><dt>Cash</dt><dd id="reportCash"></dd></div>
+            <div><dt>Cups sold</dt><dd id="reportSold"></dd></div>
+            <div><dt>Upgrades</dt><dd id="reportTier"></dd></div>
+            <div><dt>Time played</dt><dd id="reportTime"></dd></div>
+          </dl>
+          <div id="nextItem"></div>
+          <div id="saveInfo"></div>
+        </section>
+      </div>
+      <button id="reset" data-icon="restart" data-page="confirmReset">New game</button>
+    </div>
+    <dialog id="book" class="front" aria-labelledby="pageTitle">
+      <div class="awning"></div>
+      <div class="bookBody">
+        <header><h2 id="pageTitle"></h2><button data-icon="close" id="closePage" aria-label="Close"></button></header>
+        <section id="settings" class="settingsPage" hidden>
+          <label>Master volume <span class="slider"><input type="range" min="0" max="100" step="5" id="volume" /><output for="volume"></output></span></label>
+          <label>Music <span class="slider"><input type="range" min="0" max="100" step="5" id="music" /><output for="music"></output></span></label>
+          <div>Sound <button id="sound"></button></div>
+          <label>Mouse speed <span class="slider"><input type="range" id="speed" min="4" max="35" value="13"/><output for="speed"></output></span></label>
+          <label for="quality">Graphics <button id="quality" data-page="graphics" aria-controls="graphics"></button></label>
+          <div>Pickup lean <button id="pickupLean"></button></div>
+          <div>Menu motion <button id="motion"></button></div>
+          <div id="screenOption">Fullscreen <button id="fullScreen"></button></div>
+          <div id="saveTools">Street save <span><button id="exportStreet">Export</button> <button id="importStreet">Import</button></span><input type="file" id="streetFile" accept=".json" hidden></div>
+        </section>
+        <section id="graphics" class="settingsPage" hidden>
+          <div>
+            <span>Preset<small id="customQuality" hidden>Custom</small></span>
+            <div class="presets" role="group" aria-label="Graphics presets">
+              <button data-preset="Low">Low</button>
+              <button data-preset="Medium">Medium</button>
+              <button data-preset="High">High</button>
+              <button data-preset="Ultra">Ultra</button>
+            </div>
+          </div>
+          <label for="renderScale">
+            <span>Render scale<small id="renderSize"></small></span>
+            <span class="slider"><input type="range" min="50" max="140" step="5" id="renderScale" /><output for="renderScale"></output></span>
+          </label>
+          <div>
+            <span>Sun shadows</span>
+            <div class="detailLevel" data-level="shadows" role="group" aria-label="Sun shadows">
+              <button aria-label="Lower sun shadow quality" data-step="-1"></button>
+              <output id="shadows" aria-live="polite"></output>
+              <button aria-label="Raise sun shadow quality" data-step="1"></button>
+            </div>
+          </div>
+          <div>
+            <span>Grass detail</span>
+            <div class="detailLevel" data-level="grass" role="group" aria-label="Grass detail">
+              <button aria-label="Lower grass detail" data-step="-1"></button>
+              <output id="grass" aria-live="polite"></output>
+              <button aria-label="Raise grass detail" data-step="1"></button>
+            </div>
+          </div>
+          <div id="contactsRow">
+            <span>Contact shadows</span><button id="contacts" aria-label="Contact shadows"></button>
+          </div>
+        </section>
+        <section id="help" hidden>
+          <div id="basics">Pick a lemon at the hill. Hold <b>E</b> at the cutting board to slice, squeeze and pour. Carry your cup to the striped stand and press <b>E</b> to sell it. Press <b>G</b> to find the workshop. Upgrades to your tools also kick in automatically as you sell more cups. Spending cash never reduces your cup total.</div>
+          <dl id="bindings"></dl>
+        </section>
+        <section id="confirmReset" hidden>
+          <p>Starting over will erase your current stand, money, upgrades and progress on this device.</p>
+          <button id="erase">Erase save and restart</button>
+        </section>
+        <button id="backPage" data-icon="back">Back</button>
+      </div>
+    </dialog>
+    <script>
+      /*JS*/
+    </script>
+  </body>
+</html>

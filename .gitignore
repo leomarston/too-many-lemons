@@ -1,0 +1,9 @@
+node_modules/
+build/
+playtest/
+test-output/
+*.log
+.DS_Store
+.env
+.env.*
+.pch/

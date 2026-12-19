@@ -1,0 +1,77 @@
+#slots {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: radial-gradient(ellipse 70% 86% at center, transparent 43%, #200b1299);
+  font: 800 clamp(16px, 2.7vh, 25px)/1.25 var(--ui);
+}
+#slots .part {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  border-radius: 12%;
+  padding: 0;
+}
+#slots #grip {
+  border-radius: 50%;
+  cursor: grab;
+}
+#slots #grip:active {
+  cursor: grabbing;
+}
+#slots .part:focus-visible,
+#slots .part:enabled:hover {
+  box-shadow: 0 0 15px 2px #ffdb8366;
+  outline: 2px solid #fff2bc99;
+}
+#slots .part:disabled {
+  cursor: default;
+}
+#slot-wallet,
+#walk-away,
+#slot-info {
+  position: absolute;
+  background: #2a1815ed;
+  border: 2px solid #e9b66b;
+  border-radius: 1.4em;
+  padding: 0.4em 0.86em;
+  box-shadow: 0 3px 0 #26131399;
+  font: inherit;
+}
+#slot-wallet {
+  left: 2vw;
+  top: 2.6vh;
+  color: #ffdd73;
+}
+#walk-away {
+  right: 2vw;
+  top: 2.6vh;
+}
+#slot-info {
+  bottom: 2.6vh;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+}
+#slot-info strong {
+  font-weight: 800;
+}
+#slot-info .win {
+  color: #ffdc62;
+}
+#slot-info span:not(:empty) {
+  margin-left: 0.8em;
+  padding-left: 0.9em;
+  border-left: 1px solid #dfad67;
+  font: 800 0.78em/1.25 var(--ui);
+}
+@media (max-width: 650px) {
+  #slot-info span:not(:empty) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+}

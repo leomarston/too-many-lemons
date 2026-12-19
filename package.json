@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource-variable/fredoka": "5.3.1",
+    "@fontsource/baloo-2": "5.3.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  },
+  "name": "too-many-lemons",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node make-release.mjs",
+    "test": "node qa/progression-test.mjs && node qa/routes-test.mjs && node qa/pacing-test.mjs",
+    "test:menus": "node qa/menus.mjs",
+    "test:tabs": "node qa/tabs.mjs",
+    "test:solo": "node qa/solo.mjs && node qa/backups.mjs",
+    "test:rooms": "node qa/final-pair.mjs && node qa/pair.mjs && node qa/group.mjs && node qa/race.mjs",
+    "preview": "pch --env production --account default dev jakey/too-many-lemons build --port 54362 --players 5 --no-push",
+    "playtest": "npm run build && node qa/make-playtest.mjs",
+    "test:playtest": "npm run playtest && node qa/test-playtest.mjs"
+  }
+}
