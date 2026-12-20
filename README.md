@@ -2,7 +2,9 @@
 
 A billion lemons have buried your street. Start with a cutting board and a lemonade stand, then work your way up to a bucket-wheel digger and an automated press. Save the very last lemon for your own hands.
 
-[Play on Patch](https://patch.gg/play/jakey/too-many-lemons) · [Game page](https://patch.gg/games/jakey/too-many-lemons)
+**[Play the GitHub Pages copy](https://leomarston.github.io/too-many-lemons/)** · [Play on Patch](https://patch.gg/play/jakey/too-many-lemons) · [Game page](https://patch.gg/games/jakey/too-many-lemons)
+
+This public copy preserves Jakey’s editable 1.0.6 source and third-party credits. Solo play uses a WebGPU-capable browser. For Patch room-code multiplayer, use the original Patch release. The standalone build has local-tab co-op, which is not the same as online rooms.
 
 ## Build your remix
 
@@ -62,3 +64,23 @@ For a local test, open the same HTML file in two tabs of one browser profile. Pa
 ## Credits
 
 The project's code and art use the licence listed on its [Patch page](https://patch.gg/games/jakey/too-many-lemons). See [third-party notices](THIRD_PARTY.txt) and [audio credits](src/audio/CREDITS.md) for the libraries, fonts, recordings and their respective licences.
+
+
+## Gameplay screenshots
+
+Screenshots by Jakey from the [original Patch game page](https://patch.gg/games/jakey/too-many-lemons).
+
+![Carrying two fresh lemons in front of a mountain of a billion more.](screenshot-lemon-pile.webp)
+
+![Squeezing a lemon by hand into the pitcher at the cutting board.](screenshot-hand-press.webp)
+
+![Carrying two cups of lemonade to customers under the red and white canopy.](screenshot-lemonade-stand.webp)
+
+![Comparing equipment in the garage catalogue with the wheelbarrow selected.](screenshot-garage.webp)
+
+![Rolling a loaded wheelbarrow toward the stand and the new presses.](screenshot-wheelbarrow.webp)
+
+![A bucket wheel digs into the lemon hill and feeds a conveyor belt.](screenshot-bucket-wheel.webp)
+
+![A conveyor carries lemons into an automated press beside the house.](screenshot-automated-press.webp)
+
